@@ -1,0 +1,308 @@
+.mdv-preview {
+  margin: 0;
+  padding: 0.75rem clamp(0.75rem, 4vw, 3rem) 1rem;
+  background: var(--vscode-editor-background, Canvas);
+  color: var(--vscode-editor-foreground, CanvasText);
+  font-family: var(--vscode-font-family, sans-serif);
+  font-size: var(--vscode-font-size, 14px);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+.mdv-preview > .markdown-body {
+  min-width: 0;
+}
+
+.mdv-preview .markdown-body :is(h1, h2, h3, h4, h5, h6, [id]) {
+  scroll-margin-top: calc(var(--mdv-toolbar-height, 2.5rem) + 0.5rem);
+}
+
+.mdv-preview .markdown-body :is(h1, h2) {
+  border-bottom: 1px solid var(--vscode-panel-border, GrayText);
+}
+
+.mdv-preview .markdown-body blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid var(--vscode-textBlockQuote-border, GrayText);
+}
+
+.mdv-preview .markdown-body :is(code, pre) {
+  font-family: var(--vscode-editor-font-family, monospace);
+}
+
+.mdv-preview .markdown-body pre {
+  padding: 0.75rem;
+  overflow: auto;
+  background: var(--vscode-textCodeBlock-background, Canvas);
+}
+
+.mdv-preview .markdown-body .mdv-document-link {
+  color: var(--vscode-textLink-foreground, LinkText);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+body.mdv-with-contents {
+  display: grid;
+  grid-template-columns: clamp(6.5rem, 23vw, 16rem) minmax(0, 1fr);
+  column-gap: clamp(0.6rem, 2vw, 1.25rem);
+}
+
+body.mdv-with-contents > .mdv-toolbar {
+  grid-area: 1 / 1 / 2 / 3;
+}
+
+body.mdv-with-contents > .markdown-body {
+  grid-area: 2 / 2 / 3 / 3;
+  min-width: 0;
+}
+
+.mdv-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.3rem 0 0.5rem;
+  background: var(--vscode-editor-background, Canvas);
+}
+
+.mdv-toolbar > [hidden],
+.mdv-contents[hidden],
+.mdv-pinned[hidden] {
+  display: none;
+}
+
+.mdv-toolbar .mdv-button,
+.mdv-table-actions .mdv-button {
+  min-height: 1.75rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--vscode-button-border, var(--vscode-widget-border, transparent));
+  border-radius: 4px;
+  background: var(--vscode-button-secondaryBackground, ButtonFace);
+  color: var(--vscode-button-secondaryForeground, ButtonText);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mdv-toolbar .mdv-button:hover,
+.mdv-table-actions .mdv-button:not(:disabled):hover {
+  background: var(--vscode-button-secondaryHoverBackground, ButtonFace);
+}
+
+.mdv-table-actions .mdv-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.mdv-contents {
+  grid-area: 2 / 1 / 3 / 2;
+  position: sticky;
+  top: var(--mdv-toolbar-height, 2.5rem);
+  align-self: start;
+  box-sizing: border-box;
+  max-height: calc(100vh - var(--mdv-toolbar-height, 2.5rem) - 0.5rem);
+  overflow: auto;
+  padding: 0.25rem 0.45rem 0.5rem 0;
+  border-right: 1px solid var(--vscode-panel-border, GrayText);
+}
+
+.mdv-contents-title {
+  padding: 0.25rem 0.4rem;
+  font-weight: 600;
+}
+
+.mdv-contents .mdv-contents-list {
+  margin: 0;
+  padding: 0 0 0 0.6rem;
+  list-style: none;
+}
+
+.mdv-contents > .mdv-contents-list {
+  padding: 0;
+}
+
+.mdv-contents-link {
+  width: 100%;
+  margin: 0.05rem 0;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--vscode-textLink-foreground, LinkText);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.mdv-contents-link:hover {
+  background: var(--vscode-list-hoverBackground, ButtonFace);
+  color: var(--vscode-textLink-activeForeground, LinkText);
+}
+
+.mdv-button:focus-visible,
+.mdv-contents-link:focus-visible,
+.mdv-table-viewport:focus-visible,
+.mdv-filter:focus-visible,
+.mdv-sort:focus-visible,
+.mdv-resize:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, Highlight);
+  outline-offset: -1px;
+}
+
+.mdv-table {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 1rem;
+}
+
+.mdv-table-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+}
+
+.mdv-table-count {
+  color: var(--vscode-descriptionForeground, inherit);
+  font-size: 0.9em;
+}
+
+.mdv-table-viewport {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.mdv-table-viewport.mdv-table-scroll {
+  max-height: min(62vh, 36rem);
+  overflow: auto;
+}
+
+.mdv-table-viewport > table {
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 0;
+  margin: 0;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+.mdv-table-viewport.mdv-manual-width > table {
+  table-layout: fixed;
+}
+
+.mdv-table-scroll > table > thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--vscode-editor-background, Canvas);
+}
+
+.mdv-table-viewport > table > thead > tr > th,
+.mdv-table-viewport > table > tbody > tr > td,
+.mdv-pinned-cell {
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border-inline-end: 1px solid var(--vscode-panel-border, GrayText);
+  overflow-wrap: anywhere;
+}
+
+.mdv-table-viewport > table > thead > tr > th,
+.mdv-pinned-cell {
+  position: relative;
+  padding-inline-end: 14px;
+  border-bottom: 1px solid var(--vscode-panel-border, GrayText);
+}
+
+.mdv-table-viewport > table > tbody > tr.mdv-filtered-out {
+  display: none;
+}
+
+.mdv-filter-row > td {
+  box-sizing: border-box;
+  padding: 4px;
+  border-bottom: 1px solid var(--vscode-panel-border, GrayText);
+  background: var(--vscode-editor-background, Canvas);
+}
+
+.mdv-filter {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  contain: inline-size;
+  padding: 0.25rem;
+  border: 1px solid var(--vscode-input-border, var(--vscode-widget-border, GrayText));
+  border-radius: 3px;
+  background: var(--vscode-input-background, Field);
+  color: var(--vscode-input-foreground, FieldText);
+  font: inherit;
+  font-size: 0.9em;
+}
+
+.mdv-filter::placeholder {
+  color: var(--vscode-input-placeholderForeground, GrayText);
+}
+
+.mdv-sort,
+.mdv-pinned-sort {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  inline-size: 1rem;
+  block-size: 1.15em;
+  margin-inline-start: 0.15em;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--vscode-foreground, CanvasText);
+  font: inherit;
+  font-size: 0.85em;
+}
+
+.mdv-sort {
+  cursor: pointer;
+}
+
+.mdv-sort:hover {
+  background: var(--vscode-list-hoverBackground, ButtonFace);
+}
+
+.mdv-resize {
+  position: absolute;
+  inset: 0;
+  inset-inline-start: auto;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.mdv-resize:hover,
+.mdv-resize:focus-visible {
+  background: var(--vscode-list-hoverBackground, ButtonFace);
+}
+
+.mdv-pinned {
+  position: fixed;
+  z-index: 11;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--vscode-editor-background, Canvas);
+}
+
+.mdv-pinned-track {
+  display: flex;
+}
+
+.mdv-pinned-cell {
+  flex: 0 0 auto;
+  font-weight: 700;
+}

@@ -1,0 +1,37 @@
+{
+  "name": "vs-md-viewer",
+  "displayName": "Markdown Viewer",
+  "description": "Read Markdown with an outline, interactive tables, and source line synchronization.",
+  "version": "0.2.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.147.0"
+  },
+  "categories": ["Other"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "main": "./extension.js",
+  "files": ["extension.js", "preview/viewer.js", "preview/viewer.css", "preview/document.js"],
+  "contributes": {
+    "commands": [
+      {
+        "command": "markdownViewer.open",
+        "category": "Markdown Viewer",
+        "title": "行同期付きプレビューを開く",
+        "icon": "$(list-tree)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "markdownViewer.open",
+          "when": "resourceLangId == markdown && !isInDiffEditor",
+          "group": "navigation"
+        }
+      ]
+    }
+  }
+}
