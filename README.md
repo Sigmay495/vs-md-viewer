@@ -1,4 +1,4 @@
-# VS Code Markdown Viewer
+# MD Viewer Focus
 
 VS Code で Markdown を閲覧する拡張です。専用プレビューで目次から移動し、表を絞り込んだり並べ替えたりできます。並べ替え中も、表示された行と元の Markdown の行が対応します。個人環境での利用から始め、必要に応じて `.vsix` で共有します。
 
@@ -12,22 +12,23 @@ VS Code で Markdown を閲覧する拡張です。専用プレビューで目�
 
 ## ローカルで使う
 
-1. VS Code 1.147.0 以降でこのフォルダを開き、`F5` で `Run Markdown Viewer` を起動します。拡張開発ホストに基本操作用サンプルが開きます。
-2. Markdown エディターの右上にあるボタン、またはコマンドパレットの **Markdown Viewer: 行同期付きプレビューを開く** で専用プレビューを開きます。専用プレビューの左側に目次、右側に本文が表示されます。
-3. プレビュー上部の「標準プレビューを開く」で VS Code の標準表示を開けます。Windows の `Ctrl+Shift+V` も標準プレビュー用です。列境界のドラッグや左右矢印キーで幅を調整したあと、「列幅を自動に戻す」で自動調整を再開できます。[VS Code の Markdown プレビュー](https://code.visualstudio.com/docs/languages/markdown#markdown-preview)
-4. 列名の横のボタンで昇順、降順、元の行順に切り替えられます。絞り込みと併用できます。
+1. VS Code 1.147.0 以降でこのフォルダを開き、`F5` で `Run MD Viewer Focus` を起動します。拡張開発ホストで基本操作用サンプルが開きます。ソースが表示された場合は、タブを右クリックし、`Reopen Editor With...` で `Reading Mode` を選びます。
+2. エクスプローラーやクイックオープンから `.md` を開くと本文を表示します。「目次を開く」で左側に目次を表示できます。開閉の選択は同じウィンドウで次に開くプレビューに引き継ぎます。`.md` 用のエディターを設定済みの場合は VS Code の既存の関連付けに従います。
+3. プレビュー上部の「標準プレビューを開く」で VS Code の標準表示を開けます。エディタータイトルの「ソースを開く」で Markdown のソースを表示します。ソース側のボタンまたはコマンドパレットの **MD Viewer Focus: 行同期付きプレビューを開く** でも専用プレビューを横に開けます。[VS Code の Markdown プレビュー](https://code.visualstudio.com/docs/languages/markdown#markdown-preview)
+4. `Ctrl+F` で本文と表示中の表のセルを検索できます。列名の横のフィルタボタンから値や「(空白)」を選ぶと、表に反映されます。「文字で絞る」で部分一致を使えます。ソートとフィルタは併用できます。
+5. 長い表は既定で表の中を縦にスクロールでき、表示領域の高さに追従します。表ごとのボタンで方式を切り替えられます。既定値は VS Code の設定画面（`Ctrl+,`）で `markdownViewer.defaultTableScroll` を検索し、`table`（表の中）または `document`（文書全体）を指定します。
 
 ## 主な機能
 
 | 機能 | 受け入れ条件 |
 | --- | --- |
-| 表示切り替え | エディターから専用プレビューを開ける。専用プレビューからは VS Code の標準プレビューを開ける。 |
-| 目次 | 同じタブの左側に階層付きの目次、右側に Markdown の本文プレビューを表示する。目次の項目をクリックすると、右側の本文が対応する見出しまでスクロールする。目次は折りたためる。 |
+| 表示切り替え | `.md` は既定で専用プレビューで開く。専用プレビューから標準プレビューとソースを開ける。ソース管理では標準のテキスト差分を表示する。 |
+| 目次 | 開いたときの幅は見出しに合わせる。見出しへの移動、セクションごとの折りたたみ、目次欄全体の表示切り替えができる。目次欄と本文の境界をドラッグするか、左右矢印キーで横幅を調整できる。 |
 | 列幅調整 | 初期幅はセルの中身を基準とし、必要に応じて折り返す。列境界から手動で調整できる。表示幅に収まらない表は横にスクロールできる。 |
-| 列別フィルタ | 列ごとに入力した文字列との部分一致で行を絞り込む。複数列を指定すると、すべての条件に一致する行を表示する。同じ表の条件を一括解除できる。 |
+| 列別フィルタ | 列の値を複数選択でき、空白セルも指定できる。部分一致も使える。複数列を指定すると、すべての条件に一致する行を表示する。同じ表の条件を一括解除できる。 |
 | 列ソート | 1列ずつ、昇順・降順・元の行順を切り替える。桁区切りのない数値だけの列は数値順で並べ、文字列は数字を自然順で扱う。空欄は最後に表示する。 |
 | 行同期 | 専用プレビューとエディターを並べたとき、文書全体または表内をスクロールすると対応するソース行を表示する。エディターをスクロールすると対応する表示行を探す。VS Code の Markdown スクロール同期設定に従う。 |
-| ヘッダー固定 | 文書を縦にスクロールして表を読み進めている間も列名が見える。横スクロールや列幅調整のあとも、ヘッダーとデータセルが同じ列にそろう。 |
+| 表のスクロール | 表ごとに、表内と文書全体の縦スクロールを切り替えられる。各方式でヘッダーを固定し、ポインターを当てたデータ行を強調する。 |
 | 閲覧専用 | 列幅やフィルタ条件はプレビュー内にだけ保持する。操作後も元の `.md` の内容やエディターの未保存状態を変更しない。 |
 
 ## フォルダ構成
@@ -41,6 +42,7 @@ VS Code で Markdown を閲覧する拡張です。専用プレビューで目�
 │   └── launch.json
 ├── package.json
 ├── extension.js
+├── dest/                  # 配布用 .vsix の出力先
 ├── docs/
 │   └── requirements-and-design.md
 ├── preview/
@@ -48,10 +50,9 @@ VS Code で Markdown を閲覧する拡張です。専用プレビューで目�
 │   ├── viewer.js
 │   └── viewer.css
 └── test/
-    └── fixtures/
-        ├── preview-sample.md
-        ├── table-layout-sort.md
-        └── large-table.md
+    ├── preview-sample.md
+    ├── table-layout-sort.md
+    └── large-table.md
 ```
 
 ## 実装方針
@@ -61,5 +62,5 @@ VS Code で Markdown を閲覧する拡張です。専用プレビューで目�
 
 ## ローカルでの確認と配布
 
-1. Extension Development Host で [基本操作用サンプル](test/fixtures/preview-sample.md)、[自動列幅とソートのサンプル](test/fixtures/table-layout-sort.md)、[1,000行 × 50列のサンプル](test/fixtures/large-table.md) を専用プレビューで開きます。列幅、フィルタ、ソート、固定ヘッダーを確認し、エディターと専用プレビューをそれぞれスクロールしてソート中の行同期を確認します。[VS Code の拡張開発チュートリアル](https://code.visualstudio.com/api/get-started/your-first-extension)
-2. ローカルで動作を確認し、共有が必要になった段階で `vsce ls` で同梱ファイルを点検してから `vsce package` で `.vsix` を作成します。公開前は、インストール済みの `.vsix` でも同じ確認を行います。[VS Code の拡張配布ガイド](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)
+1. Extension Development Host で [基本操作用サンプル](test/preview-sample.md)、[自動列幅とソートのサンプル](test/table-layout-sort.md)、[1,000行 × 50列のサンプル](test/large-table.md) を専用プレビューで開きます。列幅、フィルタ、ソート、固定ヘッダーを確認し、エディターと専用プレビューをそれぞれスクロールしてソート中の行同期を確認します。[VS Code の拡張開発チュートリアル](https://code.visualstudio.com/api/get-started/your-first-extension)
+2. ローカルで動作を確認し、共有が必要になった段階で `vsce ls` で同梱ファイルを点検してから `vsce package --out dest/` で `.vsix` を作成します。公開前は、インストール済みの `.vsix` でも同じ確認を行います。[VS Code の拡張配布ガイド](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)

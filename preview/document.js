@@ -106,7 +106,7 @@ export class SourcePositions {
     const table = this.tables.get(node.closest('mdv-table'));
     const row = node.closest('tbody > tr');
     const top = this.toolbar.offsetHeight + 4;
-    if (row && table?.viewport.classList.contains('mdv-table-scroll')) {
+    if (row && table?.tableScroll) {
       const frame = table.viewport;
       const rect = frame.getBoundingClientRect();
       if (rect.top < top || rect.bottom > window.innerHeight) {
@@ -140,7 +140,7 @@ export class SourcePositions {
     }
     const rows = this.visibleRows.get(table);
     const bounds = table.viewport.getBoundingClientRect();
-    if (table.viewport.classList.contains('mdv-table-scroll')) {
+    if (table.tableScroll) {
       top = Math.max(top, bounds.top + table.node.tHead.offsetHeight);
     } else if (table.headingRow.getBoundingClientRect().top < top && bounds.top < top) {
       top += table.headingRow.offsetHeight;

@@ -1,8 +1,8 @@
 {
   "name": "vs-md-viewer",
-  "displayName": "Markdown Viewer",
+  "displayName": "MD Viewer Focus",
   "description": "Read Markdown with an outline, interactive tables, and source line synchronization.",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "publisher": "local",
   "engines": {
     "vscode": "^1.147.0"
@@ -16,19 +16,52 @@
   "main": "./extension.js",
   "files": ["extension.js", "preview/viewer.js", "preview/viewer.css", "preview/document.js"],
   "contributes": {
+    "configuration": {
+      "title": "MD Viewer Focus",
+      "properties": {
+        "markdownViewer.defaultTableScroll": {
+          "type": "string",
+          "enum": ["table", "document"],
+          "enumDescriptions": ["表の中をスクロール", "文書全体をスクロール"],
+          "default": "table",
+          "scope": "window",
+          "description": "MD Viewer Focus で新たに表示する表の既定の縦スクロール方式。"
+        }
+      }
+    },
+    "customEditors": [
+      {
+        "viewType": "markdownViewer.preview",
+        "displayName": "Reading Mode",
+        "selector": [{ "filenamePattern": "*.md" }],
+        "priority": { "textEditor": "default", "diffEditor": "explicit" }
+      }
+    ],
     "commands": [
       {
         "command": "markdownViewer.open",
-        "category": "Markdown Viewer",
+        "category": "MD Viewer Focus",
         "title": "行同期付きプレビューを開く",
         "icon": "$(list-tree)"
+      },
+      {
+        "command": "markdownViewer.openSource",
+        "category": "MD Viewer Focus",
+        "title": "ソースを開く",
+        "icon": "$(file-code)",
+        "enablement": "activeCustomEditorId == markdownViewer.preview"
       }
     ],
     "menus": {
       "editor/title": [
         {
           "command": "markdownViewer.open",
-          "when": "resourceLangId == markdown && !isInDiffEditor",
+          "when": "resourceLangId == markdown && !isInDiffEditor && !activeCustomEditorId",
+          "group": "navigation"
+        },
+        {
+          "command": "markdownViewer.openSource",
+          "when": "activeCustomEditorId == markdownViewer.preview",
           "group": "navigation"
         }
       ]

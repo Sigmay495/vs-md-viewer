@@ -2,46 +2,55 @@
 
 const { randomBytes } = require('node:crypto');
 const vscode = require('vscode');
+const viewType = 'markdownViewer.preview';
 
 function activate(context) {
-  const panels = new Map();
   const assets = vscode.Uri.joinPath(context.extensionUri, 'preview');
-  context.subscriptions.push(vscode.commands.registerCommand('markdownViewer.open', () => {
-    const editor = vscode.window.activeTextEditor;
-    if (editor?.document.languageId !== 'markdown') {
-      void vscode.window.showInformationMessage('Markdown ファイルをエディターで開いてから実行してください。');
-      return;
-    }
-    const key = editor.document.uri.toString();
-    const existing = panels.get(key);
-    if (existing?.document === editor.document) {
-      existing.reveal(editor);
-      return;
-    }
-    existing?.panel.dispose();
-    const preview = new MarkdownPreview(editor, assets, () => panels.delete(key));
-    panels.set(key, preview);
-  }));
-  context.subscriptions.push({ dispose: () => {
-    for (const preview of panels.values()) preview.panel.dispose();
-  } });
+  const windowState = { contentsOpen: false };
+  context.subscriptions.push(
+    vscode.window.registerCustomEditorProvider(viewType, {
+      resolveCustomTextEditor(document, panel) {
+        new MarkdownPreview(document, panel, assets, windowState);
+      },
+    }, { webviewOptions: { enableFindWidget: true, retainContextWhenHidden: true } }),
+    vscode.commands.registerCommand('markdownViewer.open', () => {
+      const editor = vscode.window.activeTextEditor;
+      if (editor?.document.languageId !== 'markdown') {
+        return vscode.window.showInformationMessage('Markdown ファイルをエディターで開いてから実行してください。');
+      }
+      return vscode.commands.executeCommand('vscode.openWith', editor.document.uri, viewType,
+        { viewColumn: vscode.ViewColumn.Beside, preview: false });
+    }),
+    vscode.commands.registerCommand('markdownViewer.openSource', async () => {
+      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+      if (!(input instanceof vscode.TabInputCustom) || input.viewType !== viewType) return;
+      try {
+        await vscode.commands.executeCommand('vscode.openWith', input.uri, 'default',
+          { viewColumn: vscode.ViewColumn.Beside, preview: false });
+      } catch {
+        void vscode.window.showWarningMessage('Markdown のソースを開けませんでした。');
+      }
+    }),
+  );
 }
 
 class MarkdownPreview {
-  constructor(editor, assets, remove) {
-    this.document = editor.document;
-    this.editor = editor;
+  constructor(document, panel, assets, windowState) {
+    this.document = document;
+    this.panel = panel;
+    this.windowState = windowState;
     this.ready = false;
     this.disposed = false;
     this.skipEditorUntil = 0;
+    this.observedVersion = document.version;
+    this.changes = [];
 
-    const name = this.document.uri.path.split('/').at(-1) || 'Markdown';
-    this.panel = vscode.window.createWebviewPanel('markdownViewer.preview', `${name} — Markdown Viewer`,
-      vscode.ViewColumn.Beside, { enableScripts: true, localResourceRoots: [assets], retainContextWhenHidden: true });
+    panel.webview.options = { enableScripts: true, localResourceRoots: [assets] };
     const subscriptions = [
       this.panel.webview.onDidReceiveMessage(message => this.handleMessage(message)),
       vscode.workspace.onDidChangeTextDocument(event => {
         if (event.document !== this.document || event.contentChanges.length === 0) return;
+        this.recordChanges(event.contentChanges);
         clearTimeout(this.renderTimer);
         this.renderTimer = setTimeout(() => { void this.render(); }, 90);
       }),
@@ -58,22 +67,35 @@ class MarkdownPreview {
       this.disposed = true;
       clearTimeout(this.renderTimer);
       for (const subscription of subscriptions) subscription.dispose();
-      remove();
     });
 
     this.panel.webview.html = previewPage(this.panel.webview, assets);
   }
 
-  reveal(editor) {
-    this.editor = editor;
-    this.panel.reveal();
-    this.syncPreview(editor.visibleRanges[0]?.start.line);
+  sourceEditor() {
+    const column = this.panel.viewColumn;
+    const editors = vscode.window.visibleTextEditors.filter(editor =>
+      editor.document === this.document && editor.viewColumn !== undefined && editor.viewColumn !== column);
+    const textColumns = new Set(vscode.window.tabGroups.all.filter(group =>
+      group.activeTab?.input instanceof vscode.TabInputText).map(group => group.viewColumn));
+    return editors.filter(editor => textColumns.has(editor.viewColumn)).sort((left, right) =>
+      Math.abs(left.viewColumn - (column ?? 1)) - Math.abs(right.viewColumn - (column ?? 1)))[0];
   }
 
-  sourceEditor() {
-    const visible = vscode.window.visibleTextEditors;
-    if (visible.includes(this.editor)) return this.editor;
-    return visible.find(editor => editor.document === this.document);
+  recordChanges(edits) {
+    const version = this.document.version;
+    const ranges = edits.map(({ range, text }) => {
+      const start = range.start.line;
+      const end = range.end.line;
+      return {
+        start, end,
+        delta: (text.match(/\r\n|\n|\r/g)?.length ?? 0) - (end - start),
+        // A whole-line insertion or deletion can leave the old end line intact.
+        keepsEnd: range.end.character === 0 && (/[\r\n]$/.test(text) || (!text && range.start.character === 0)),
+      };
+    });
+    this.changes.push({ from: this.observedVersion, to: version, ranges });
+    this.observedVersion = version;
   }
 
   enabled(setting) {
@@ -81,7 +103,7 @@ class MarkdownPreview {
   }
 
   syncPreview(line) {
-    if (!this.ready || this.renderedVersion !== this.document.version || !Number.isInteger(line)) return;
+    if (!this.ready || !this.panel.visible || this.renderedVersion !== this.document.version || !Number.isInteger(line)) return;
     if (this.enabled('scrollPreviewWithEditor')) {
       void this.panel.webview.postMessage({ type: 'revealPreview', version: this.renderedVersion, line });
     }
@@ -90,28 +112,46 @@ class MarkdownPreview {
   async render() {
     if (!this.ready || this.disposed || !this.panel.visible) return;
     const { version, lineCount } = this.document;
+    if (this.renderingVersion === version || this.renderedVersion === version) return;
+    this.renderingVersion = version;
     try {
       // Reuse the built-in renderer and its Markdown source-line metadata.
       const html = await vscode.commands.executeCommand('markdown.api.render', this.document.getText());
-      if (this.disposed || this.document.version !== version) return;
+      if (this.disposed || !this.panel.visible || this.document.version !== version) return;
       if (typeof html !== 'string') throw new Error('Markdown renderer unavailable');
-      this.renderedVersion = version;
       const line = this.enabled('scrollPreviewWithEditor') ? this.sourceEditor()?.visibleRanges[0]?.start.line : undefined;
-      await this.panel.webview.postMessage({ type: 'render', version, lineCount, html, line });
+      const fromVersion = this.renderedVersion;
+      const changes = this.changes.filter(change => change.to > (fromVersion ?? version) && change.to <= version);
+      const contentsOpen = this.windowState.contentsOpen;
+      const tableScroll = vscode.workspace.getConfiguration('markdownViewer').get('defaultTableScroll') !== 'document';
+      const posted = await this.panel.webview.postMessage({
+        type: 'render', version, lineCount, html, line, fromVersion, changes, contentsOpen, tableScroll,
+      });
+      if (posted && version > (this.renderedVersion ?? -1)) {
+        this.renderedVersion = version;
+        this.changes = this.changes.filter(change => change.to > version);
+      }
     } catch {
       if (!this.disposed && this.document.version === version) {
         void this.panel.webview.postMessage({ type: 'renderError' });
       }
+    } finally {
+      if (this.renderingVersion === version) this.renderingVersion = undefined;
     }
   }
 
   handleMessage(message) {
-    if (!message || typeof message !== 'object' || !this.panel.visible) return;
+    if (!message || typeof message !== 'object') return;
     if (message.type === 'ready' && !this.ready) {
       this.ready = true;
       void this.render();
       return;
     }
+    if (message.type === 'setContentsOpen' && this.ready && !this.disposed && typeof message.open === 'boolean') {
+      this.windowState.contentsOpen = message.open;
+      return;
+    }
+    if (!this.panel.visible) return;
     if (message.type === 'openStandard') {
       void this.openStandard();
       return;
@@ -128,9 +168,7 @@ class MarkdownPreview {
 
   async openStandard() {
     try {
-      const source = this.sourceEditor();
-      await vscode.window.showTextDocument(this.document.uri, { viewColumn: source?.viewColumn ?? this.editor.viewColumn });
-      await vscode.commands.executeCommand('markdown.showPreviewToSide', this.document.uri);
+      await vscode.commands.executeCommand('markdown.showPreviewToSide', this.document.uri, { locked: true });
     } catch {
       void vscode.window.showWarningMessage('標準の Markdown プレビューを開けませんでした。');
     }

@@ -45,16 +45,15 @@
 
 body.mdv-with-contents {
   display: grid;
-  grid-template-columns: clamp(6.5rem, 23vw, 16rem) minmax(0, 1fr);
-  column-gap: clamp(0.6rem, 2vw, 1.25rem);
+  grid-template-columns: var(--mdv-contents-width, 4rem) 0.625rem minmax(0, 1fr);
 }
 
 body.mdv-with-contents > .mdv-toolbar {
-  grid-area: 1 / 1 / 2 / 3;
+  grid-area: 1 / 1 / 2 / 4;
 }
 
 body.mdv-with-contents > .markdown-body {
-  grid-area: 2 / 2 / 3 / 3;
+  grid-area: 2 / 3 / 3 / 4;
   min-width: 0;
 }
 
@@ -73,12 +72,17 @@ body.mdv-with-contents > .markdown-body {
 
 .mdv-toolbar > [hidden],
 .mdv-contents[hidden],
+.mdv-contents-divider[hidden],
+.mdv-contents-list[hidden],
+.mdv-filter-list[hidden],
+.mdv-filter-choice[hidden],
 .mdv-pinned[hidden] {
   display: none;
 }
 
 .mdv-toolbar .mdv-button,
-.mdv-table-actions .mdv-button {
+.mdv-table-actions .mdv-button,
+.mdv-filter-menu .mdv-button {
   min-height: 1.75rem;
   padding: 0.15rem 0.55rem;
   border: 1px solid var(--vscode-button-border, var(--vscode-widget-border, transparent));
@@ -90,7 +94,8 @@ body.mdv-with-contents > .markdown-body {
 }
 
 .mdv-toolbar .mdv-button:hover,
-.mdv-table-actions .mdv-button:not(:disabled):hover {
+.mdv-table-actions .mdv-button:not(:disabled):hover,
+.mdv-filter-menu .mdv-button:hover {
   background: var(--vscode-button-secondaryHoverBackground, ButtonFace);
 }
 
@@ -105,10 +110,51 @@ body.mdv-with-contents > .markdown-body {
   top: var(--mdv-toolbar-height, 2.5rem);
   align-self: start;
   box-sizing: border-box;
+  min-width: 0;
   max-height: calc(100vh - var(--mdv-toolbar-height, 2.5rem) - 0.5rem);
   overflow: auto;
-  padding: 0.25rem 0.45rem 0.5rem 0;
-  border-right: 1px solid var(--vscode-panel-border, GrayText);
+  scrollbar-gutter: stable;
+  padding: 0.25rem 0.3rem 0.5rem 0;
+}
+
+.mdv-contents.mdv-measuring-contents {
+  position: fixed;
+  inset: 0 auto auto 0;
+  visibility: hidden;
+  inline-size: max-content;
+  max-height: none;
+  white-space: nowrap;
+}
+
+.mdv-measuring-contents .mdv-contents-list[hidden] {
+  display: block;
+}
+
+.mdv-measuring-contents .mdv-contents-row {
+  grid-template-columns: 1.25rem max-content;
+}
+
+.mdv-contents-divider {
+  grid-area: 2 / 2 / 3 / 3;
+  align-self: start;
+  position: sticky;
+  top: var(--mdv-toolbar-height, 2.5rem);
+  height: max(0px, calc(100vh - var(--mdv-toolbar-height, 2.5rem) - 0.5rem));
+  min-height: 1.75rem;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.mdv-contents-divider::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 0.5px);
+  background: var(--vscode-panel-border, GrayText);
+}
+
+.mdv-contents-divider:hover::before,
+.mdv-contents-divider:focus-visible::before {
+  background: var(--vscode-focusBorder, Highlight);
 }
 
 .mdv-contents-title {
@@ -126,18 +172,38 @@ body.mdv-with-contents > .markdown-body {
   padding: 0;
 }
 
-.mdv-contents-link {
+.mdv-contents-row {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  align-items: start;
+}
+
+.mdv-contents-link,
+.mdv-contents-toggle {
+  box-sizing: border-box;
   width: 100%;
   margin: 0.05rem 0;
-  padding: 0.2rem 0.4rem;
   border: 0;
   border-radius: 3px;
   background: transparent;
-  color: var(--vscode-textLink-foreground, LinkText);
   font: inherit;
+  cursor: pointer;
+}
+
+.mdv-contents-toggle {
+  grid-column: 1;
+  color: var(--vscode-editor-foreground, CanvasText);
+  padding: 0.2rem 0;
+  font-size: 1.3em;
+  line-height: calc(1.6 / 1.3);
+}
+
+.mdv-contents-link {
+  grid-column: 2;
+  color: var(--vscode-textLink-foreground, LinkText);
+  padding: 0.2rem 0.2rem;
   text-align: left;
   overflow-wrap: anywhere;
-  cursor: pointer;
 }
 
 .mdv-contents-link:hover {
@@ -145,10 +211,18 @@ body.mdv-with-contents > .markdown-body {
   color: var(--vscode-textLink-activeForeground, LinkText);
 }
 
+.mdv-contents-toggle:hover {
+  background: var(--vscode-list-hoverBackground, ButtonFace);
+}
+
 .mdv-button:focus-visible,
 .mdv-contents-link:focus-visible,
+.mdv-contents-toggle:focus-visible,
+.mdv-contents-divider:focus-visible,
 .mdv-table-viewport:focus-visible,
 .mdv-filter:focus-visible,
+.mdv-filter-button:focus-visible,
+.mdv-filter-choice input:focus-visible,
 .mdv-sort:focus-visible,
 .mdv-resize:focus-visible {
   outline: 1px solid var(--vscode-focusBorder, Highlight);
@@ -177,10 +251,11 @@ body.mdv-with-contents > .markdown-body {
 .mdv-table-viewport {
   max-width: 100%;
   overflow-x: auto;
+  scrollbar-gutter: stable;
 }
 
 .mdv-table-viewport.mdv-table-scroll {
-  max-height: min(62vh, 36rem);
+  max-height: var(--mdv-table-height);
   overflow: auto;
 }
 
@@ -225,11 +300,76 @@ body.mdv-with-contents > .markdown-body {
   display: none;
 }
 
-.mdv-filter-row > td {
+.mdv-table-viewport > table > tbody > tr:hover > td {
+  background: var(--vscode-list-hoverBackground, color-mix(in srgb, currentColor 8%, transparent));
+  color: var(--vscode-list-hoverForeground, inherit);
+}
+
+.mdv-filter-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
   box-sizing: border-box;
-  padding: 4px;
-  border-bottom: 1px solid var(--vscode-panel-border, GrayText);
-  background: var(--vscode-editor-background, Canvas);
+  inline-size: min(19rem, calc(100vw - 12px));
+  max-block-size: min(22rem, calc(100dvh - 12px));
+  padding: 0.5rem;
+  border: 1px solid var(--vscode-editorWidget-border, var(--vscode-widget-border, GrayText));
+  border-radius: 5px;
+  background: var(--vscode-editorWidget-background, Canvas);
+  color: var(--vscode-editorWidget-foreground, CanvasText);
+  box-shadow: 0 3px 12px var(--vscode-widget-shadow, #0004);
+  overflow: auto;
+}
+
+.mdv-filter-menu:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.mdv-filter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.4rem;
+}
+
+.mdv-filter-title {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.mdv-filter-list {
+  min-block-size: 2.1rem;
+  overflow-y: auto;
+}
+
+.mdv-filter-empty {
+  margin: 0;
+  padding: 0.2rem 0.25rem;
+  color: var(--vscode-descriptionForeground, inherit);
+}
+
+.mdv-filter-choice {
+  display: flex;
+  align-items: start;
+  gap: 0.35rem;
+  padding: 0.15rem 0.25rem;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.mdv-filter-choice:hover,
+.mdv-filter-choice:focus-within {
+  background: var(--vscode-list-hoverBackground, ButtonFace);
+}
+
+.mdv-filter-choice input {
+  flex: none;
+  margin: 0.3em 0 0;
+  accent-color: var(--vscode-checkbox-selectBackground, Highlight);
 }
 
 .mdv-filter {
@@ -252,13 +392,16 @@ body.mdv-with-contents > .markdown-body {
 }
 
 .mdv-sort,
-.mdv-pinned-sort {
+.mdv-pinned-sort,
+.mdv-filter-button,
+.mdv-pinned-filter {
+  box-sizing: border-box;
   display: inline-grid;
   place-items: center;
   vertical-align: middle;
   inline-size: 1rem;
   block-size: 1.15em;
-  margin-inline-start: 0.15em;
+  margin-inline-start: 0.1em;
   padding: 0;
   border: 0;
   border-radius: 3px;
@@ -268,11 +411,28 @@ body.mdv-with-contents > .markdown-body {
   font-size: 0.85em;
 }
 
-.mdv-sort {
+.mdv-sort,
+.mdv-filter-button {
   cursor: pointer;
 }
 
-.mdv-sort:hover {
+.mdv-filter-button::before,
+.mdv-pinned-filter::before {
+  content: '';
+  inline-size: 0.7rem;
+  block-size: 0.65rem;
+  background: currentColor;
+  clip-path: polygon(0 5%, 100% 5%, 61% 48%, 61% 100%, 39% 82%, 39% 48%);
+}
+
+.mdv-filter-active {
+  background: var(--vscode-inputOption-activeBackground, Highlight);
+  color: var(--vscode-inputOption-activeForeground, HighlightText);
+  box-shadow: inset 0 0 0 1px var(--vscode-inputOption-activeBorder, transparent);
+}
+
+.mdv-sort:hover,
+.mdv-filter-button:hover:not(.mdv-filter-active) {
   background: var(--vscode-list-hoverBackground, ButtonFace);
 }
 
