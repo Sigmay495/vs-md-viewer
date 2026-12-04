@@ -1,8 +1,8 @@
 {
   "name": "vs-md-viewer",
   "displayName": "MD Viewer Focus",
-  "description": "Read Markdown with an outline, interactive tables, and source line synchronization.",
-  "version": "0.4.0",
+  "description": "目次、表の絞り込み・並べ替え、ソースとの行同期を備えた Markdown ビューアーです。",
+  "version": "0.4.2",
   "publisher": "local",
   "engines": {
     "vscode": "^1.147.0"
@@ -19,6 +19,36 @@
     "configuration": {
       "title": "MD Viewer Focus",
       "properties": {
+        "markdownViewer.defaultTocVisibility": {
+          "type": "string",
+          "enum": ["remember", "open", "closed"],
+          "enumItemLabels": ["最後の開閉を引き継ぐ", "開いて始める", "閉じて始める"],
+          "default": "remember",
+          "scope": "window",
+          "description": "新しいプレビューで目次欄を開くかどうかを指定します。"
+        },
+        "markdownViewer.defaultTocWidth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 640,
+          "default": 0,
+          "scope": "window",
+          "description": "新しいプレビューの目次欄の幅をピクセルで指定します。0 は見出しに合わせた自動幅です。"
+        },
+        "markdownViewer.wrapTableCells": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "新しいプレビューで表のセルを表示幅に合わせて折り返します。オフにすると横スクロールで読めます。"
+        },
+        "markdownViewer.tableMaxHeight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "default": 0,
+          "scope": "window",
+          "description": "新しいプレビューの表内スクロール領域の高さ上限をピクセルで指定します。0 は画面に合わせた自動調整です。"
+        },
         "markdownViewer.defaultTableScroll": {
           "type": "string",
           "enum": ["table", "document"],

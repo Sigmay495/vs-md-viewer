@@ -346,13 +346,17 @@ import { readMarkdown, SourcePositions } from './document.js';
   }
 
   class PreviewTable {
-    constructor(description, saved, defaultTableScroll, { toolbar, filterMenu, scheduleLayout, observer, invalidatePositions }) {
+    constructor(description, saved, defaultTableScroll, {
+      toolbar, filterMenu, scheduleLayout, observer, invalidatePositions, wrapTableCells, tableMaxHeight,
+    }) {
       Object.assign(this, description);
       this.scheduleLayout = scheduleLayout;
       this.invalidatePositions = invalidatePositions;
       this.observer = observer;
       this.toolbar = toolbar;
       this.filterMenu = filterMenu;
+      this.wrapTableCells = wrapTableCells;
+      this.tableMaxHeight = tableMaxHeight;
       this.events = new AbortController();
       this.columnText = new Map();
       this.widths = saved?.widths ?? null;
@@ -362,6 +366,7 @@ import { readMarkdown, SourcePositions } from './document.js';
       this.tbody = this.node.tBodies[0];
       this.wrapper = element('mdv-table', 'mdv-table');
       this.viewport = element('div', 'mdv-table-viewport');
+      this.viewport.classList.toggle('mdv-nowrap-cells', !wrapTableCells);
       this.viewport.tabIndex = 0;
       this.viewport.setAttribute('role', 'region');
       this.viewport.setAttribute('aria-label', 'Markdown の表');
@@ -431,6 +436,12 @@ import { readMarkdown, SourcePositions } from './document.js';
 
     bindResize(handle, column) {
       const direction = this.direction === 'rtl' ? -1 : 1;
+      const initialWidths = () => {
+        if (!this.widths) return this.measureWidths();
+        const widths = this.widths.slice();
+        if (!this.wrapTableCells) widths[column] = this.cells[column].getBoundingClientRect().width;
+        return widths;
+      };
       handle.addEventListener('focus', () => {
         this.updateResizeHandle(column, this.cells[column].getBoundingClientRect().width);
       });
@@ -442,11 +453,11 @@ import { readMarkdown, SourcePositions } from './document.js';
         const drag = new AbortController();
         this.drag = drag;
         const { pointerId, clientX } = event;
-        const initialWidths = this.widths?.slice() ?? this.measureWidths();
+        const widths = initialWidths();
         const options = { capture: true, signal: drag.signal };
         const move = next => {
           if (next.pointerId === pointerId) {
-            this.resizeColumn(column, initialWidths, (next.clientX - clientX) * direction);
+            this.resizeColumn(column, widths, (next.clientX - clientX) * direction);
           }
         };
         const end = next => {
@@ -465,7 +476,7 @@ import { readMarkdown, SourcePositions } from './document.js';
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         event.preventDefault();
         const delta = event.key === 'ArrowLeft' ? -8 : 8;
-        this.resizeColumn(column, this.widths ?? this.measureWidths(), delta * direction);
+        this.resizeColumn(column, initialWidths(), delta * direction);
       });
     }
 
@@ -493,8 +504,9 @@ import { readMarkdown, SourcePositions } from './document.js';
       } else {
         this.widths[column] = clamped;
         this.columns[column].style.width = `${clamped}px`;
-        this.updateResizeHandle(column, clamped);
         this.applyTableWidth();
+        const width = this.wrapTableCells ? clamped : this.cells[column].getBoundingClientRect().width;
+        this.updateResizeHandle(column, width);
       }
       this.scheduleLayout();
     }
@@ -510,7 +522,8 @@ import { readMarkdown, SourcePositions } from './document.js';
         this.track.remove();
         this.node.style.removeProperty('width');
       }
-      (this.widths ?? this.measureWidths()).forEach((width, column) => this.updateResizeHandle(column, width));
+      const widths = this.wrapTableCells && this.widths ? this.widths : this.measureWidths();
+      widths.forEach((width, column) => this.updateResizeHandle(column, width));
     }
 
     applyTableWidth() {
@@ -627,8 +640,9 @@ import { readMarkdown, SourcePositions } from './document.js';
       if (this.preferTableScroll) {
         const gap = parseFloat(getComputedStyle(this.actions).marginBottom) +
           parseFloat(getComputedStyle(this.wrapper).marginBottom);
-        const height = Math.max(0, Math.floor(document.documentElement.clientHeight -
+        const availableHeight = Math.max(0, Math.floor(document.documentElement.clientHeight -
           this.toolbar.offsetHeight - this.actions.offsetHeight - gap));
+        const height = this.tableMaxHeight ? Math.min(availableHeight, this.tableMaxHeight) : availableHeight;
         const heightValue = `${height}px`;
         if (this.viewport.style.getPropertyValue('--mdv-table-height') !== heightValue) {
           this.viewport.style.setProperty('--mdv-table-height', heightValue);
@@ -664,6 +678,7 @@ import { readMarkdown, SourcePositions } from './document.js';
     const api = acquireVsCodeApi();
     const body = document.body;
     const root = body.querySelector(':scope > .markdown-body');
+    let viewSettings = {};
     let contentsOpen = false;
     let preferredContentsWidth;
     let naturalContentsWidth;
@@ -748,7 +763,7 @@ import { readMarkdown, SourcePositions } from './document.js';
       scheduleLayout();
     }
 
-    function adjustContentsWidth(requestedWidth = preferredContentsWidth) {
+    function adjustContentsWidth(requestedWidth = preferredContentsWidth ?? viewSettings.contentsWidth) {
       if (divider.hidden) return;
       const style = getComputedStyle(body);
       const available = body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - divider.offsetWidth;
@@ -891,7 +906,12 @@ import { readMarkdown, SourcePositions } from './document.js';
       }
       updateControls();
       const newTables = uniqueByKey(documentContent.tables);
-      const layout = { toolbar, filterMenu, scheduleLayout, observer, invalidatePositions: () => positions?.invalidate() };
+      const layout = {
+        toolbar, filterMenu, scheduleLayout, observer,
+        invalidatePositions: () => positions?.invalidate(),
+        wrapTableCells: viewSettings.wrapTableCells !== false,
+        tableMaxHeight: viewSettings.tableMaxHeight,
+      };
       let restoredTable;
       tables = documentContent.tables.map(description => {
         const previous = newTables.get(description.key) ? oldTables.get(description.key) : undefined;
@@ -950,7 +970,10 @@ import { readMarkdown, SourcePositions } from './document.js';
           const content = readMarkdown(data.html, data.lineCount);
           const changes = data.fromVersion === version && data.changes?.[0]?.from === version &&
             data.changes?.at(-1)?.to === data.version ? data.changes : undefined;
-          if (version === undefined) contentsOpen = data.contentsOpen === true;
+          if (version === undefined) {
+            viewSettings = data.viewSettings ?? {};
+            contentsOpen = viewSettings.contentsOpen === true;
+          }
           version = data.version;
           previousLine = undefined;
           skipScrollUntil = performance.now() + 160;

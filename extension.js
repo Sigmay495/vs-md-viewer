@@ -45,6 +45,17 @@ class MarkdownPreview {
     this.observedVersion = document.version;
     this.changes = [];
 
+    const settings = vscode.workspace.getConfiguration('markdownViewer');
+    const tocVisibility = settings.get('defaultTocVisibility');
+    const tocWidth = settings.get('defaultTocWidth');
+    const tableMaxHeight = settings.get('tableMaxHeight');
+    this.viewSettings = {
+      contentsOpen: tocVisibility === 'open' || (tocVisibility !== 'closed' && windowState.contentsOpen),
+      contentsWidth: Number.isInteger(tocWidth) && tocWidth > 0 && tocWidth <= 640 ? tocWidth : undefined,
+      wrapTableCells: settings.get('wrapTableCells') !== false,
+      tableMaxHeight: Number.isSafeInteger(tableMaxHeight) && tableMaxHeight > 0 ? tableMaxHeight : 0,
+    };
+
     panel.webview.options = { enableScripts: true, localResourceRoots: [assets] };
     const subscriptions = [
       this.panel.webview.onDidReceiveMessage(message => this.handleMessage(message)),
@@ -122,10 +133,10 @@ class MarkdownPreview {
       const line = this.enabled('scrollPreviewWithEditor') ? this.sourceEditor()?.visibleRanges[0]?.start.line : undefined;
       const fromVersion = this.renderedVersion;
       const changes = this.changes.filter(change => change.to > (fromVersion ?? version) && change.to <= version);
-      const contentsOpen = this.windowState.contentsOpen;
       const tableScroll = vscode.workspace.getConfiguration('markdownViewer').get('defaultTableScroll') !== 'document';
       const posted = await this.panel.webview.postMessage({
-        type: 'render', version, lineCount, html, line, fromVersion, changes, contentsOpen, tableScroll,
+        type: 'render', version, lineCount, html, line, fromVersion, changes, tableScroll,
+        viewSettings: fromVersion === undefined ? this.viewSettings : undefined,
       });
       if (posted && version > (this.renderedVersion ?? -1)) {
         this.renderedVersion = version;

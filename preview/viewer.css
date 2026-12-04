@@ -269,7 +269,7 @@ body.mdv-with-contents > .markdown-body {
   box-sizing: border-box;
 }
 
-.mdv-table-viewport.mdv-manual-width > table {
+.mdv-table-viewport.mdv-manual-width:not(.mdv-nowrap-cells) > table {
   table-layout: fixed;
 }
 
@@ -294,6 +294,11 @@ body.mdv-with-contents > .markdown-body {
   position: relative;
   padding-inline-end: 14px;
   border-bottom: 1px solid var(--vscode-panel-border, GrayText);
+}
+
+.mdv-table-viewport.mdv-nowrap-cells > table > tbody > tr > td {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .mdv-table-viewport > table > tbody > tr.mdv-filtered-out {
