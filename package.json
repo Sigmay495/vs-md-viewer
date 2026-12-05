@@ -2,7 +2,7 @@
   "name": "vs-md-viewer",
   "displayName": "MD Viewer Focus",
   "description": "目次、表の絞り込み・並べ替え、ソースとの行同期を備えた Markdown ビューアーです。",
-  "version": "0.4.2",
+  "version": "1.0.0",
   "publisher": "local",
   "engines": {
     "vscode": "^1.147.0"
